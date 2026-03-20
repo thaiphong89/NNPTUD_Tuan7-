@@ -1,6 +1,5 @@
 const { DataTypes } = require('sequelize');
 const { sequelize } = require('./db');
-const Category = require('./categories');
 
 const Product = sequelize.define('product', {
     title: {
@@ -21,14 +20,6 @@ const Product = sequelize.define('product', {
         type: DataTypes.STRING,
         defaultValue: ""
     },
-    categoryId: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-        references: {
-            model: Category,
-            key: 'id'
-        }
-    },
     images: {
         type: DataTypes.JSON,
         defaultValue: ["https://smithcodistributing.com/wp-content/themes/hello-elementor/assets/default_product.png"]
@@ -40,8 +31,5 @@ const Product = sequelize.define('product', {
 }, {
     timestamps: true
 });
-
-Category.hasMany(Product, { foreignKey: 'categoryId' });
-Product.belongsTo(Category, { foreignKey: 'categoryId', as: 'category' });
 
 module.exports = Product;

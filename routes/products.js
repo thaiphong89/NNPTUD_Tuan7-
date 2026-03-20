@@ -2,7 +2,7 @@ var express = require('express');
 var router = express.Router();
 let slugify = require('slugify')
 let productSchema = require('../schemas/products')
-let categorySchema = require('../schemas/categories')
+let inventorySchema = require('../schemas/inventories')
 const { Op } = require("sequelize");
 
 router.get('/', async function (req, res, next) {
@@ -15,8 +15,7 @@ router.get('/', async function (req, res, next) {
       isDeleted: false,
       title: { [Op.like]: `%${titleQ}%` },
       price: { [Op.between]: [minPrice, maxPrice] }
-    },
-    include: [{ model: categorySchema, as: 'category', attributes: ['name', 'images'] }]
+    }
   });
 
   res.send(result);
@@ -25,8 +24,7 @@ router.get('/', async function (req, res, next) {
 router.get('/slug/:slug', async function (req, res, next) {
   let slug = req.params.slug;
   let result = await productSchema.findOne({
-    where: { slug: slug, isDeleted: false },
-    include: [{ model: categorySchema, as: 'category' }]
+    where: { slug: slug, isDeleted: false }
   })
   if (result) {
     res.status(200).send(result)
@@ -38,8 +36,7 @@ router.get('/slug/:slug', async function (req, res, next) {
 router.get('/:id', async function (req, res, next) {
   try {
     let result = await productSchema.findOne({
-      where: { id: req.params.id, isDeleted: false },
-      include: [{ model: categorySchema, as: 'category' }]
+      where: { id: req.params.id, isDeleted: false }
     });
     if (result) {
       res.status(200).send(result)
@@ -60,9 +57,17 @@ router.post('/', async function (req, res, next) {
       }),
       price: req.body.price,
       description: req.body.description,
-      categoryId: req.body.categoryId || req.body.category,
       images: req.body.images
     })
+
+    // Create an inventory for the new product
+    await inventorySchema.create({
+      productId: newObj.id,
+      stock: 0,
+      reserved: 0,
+      soldCount: 0
+    });
+
     res.send(newObj);
   } catch (error) {
     res.status(404).send({ message: error.message });
@@ -71,11 +76,7 @@ router.post('/', async function (req, res, next) {
 
 router.put('/:id', async function (req, res, next) {
   try {
-    // If category is passed as an object or field instead of categoryId, normalize it
     let updateData = { ...req.body };
-    if (updateData.category && !updateData.categoryId) {
-      updateData.categoryId = updateData.category;
-    }
 
     let [updatedCount] = await productSchema.update(updateData, {
       where: { id: req.params.id }
